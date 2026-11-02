@@ -28,7 +28,7 @@ export default async function PembayaranPage({ params }: PageProps<"/pembayaran/
     const st = await getTransactionStatus(reg.midtransOrderId);
     const mapped = st && mapMidtransStatus(st);
     if (mapped && mapped !== reg.status) {
-      await applyRegistrationStatus(reg.id, mapped, st.payment_type);
+      await applyRegistrationStatus(reg.id, mapped, st.payment_type, "Halaman pembayaran (Midtrans)");
       reg = await prisma.registration.findUniqueOrThrow({ where: { code }, include: { product: true } });
     }
   }

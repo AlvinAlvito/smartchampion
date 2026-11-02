@@ -10,6 +10,7 @@ import { buildLeadWhereWithAccounts } from "@/lib/lead-filters-server";
 import { parseLeadWorkbook } from "@/lib/lead-import";
 import { checkImportFile, MAX_IMPORT_ROWS, type ImportState, type ImportSummary } from "@/lib/import-types";
 import { limitAction } from "@/lib/security";
+import { leadChange, logStatusChanges } from "@/lib/status-log";
 import { enrollLeadAction } from "./lead-activation";
 
 /** Owner lead = admin penanggung jawab pendaftaran web (dihubungkan lewat invoiceId = kode pendaftaran). */
@@ -36,7 +37,7 @@ export async function saveLeadAction(_prev: ActionResult | undefined, form: Form
   const statusFunnel = str(form, "statusFunnel") || "Baru";
   const managesClass = form.has("classProductId") && !!id;
   const classProductId = optInt(form, "classProductId");
-  const currentLead = id ? await prisma.lead.findUnique({ where: { id }, select: { id: true, invoiceId: true, ownerId: true } }) : null;
+  const currentLead = id ? await prisma.lead.findUnique({ where: { id }, select: { id: true, nama: true, invoiceId: true, ownerId: true, statusFunnel: true, nominal: true, tanggalBayar: true } }) : null;
   const linkedRegistration = currentLead
     ? await prisma.registration.findFirst({
         where: { OR: [{ sourceLeadId: currentLead.id }, ...(currentLead.invoiceId ? [{ code: currentLead.invoiceId }] : [])] },
@@ -76,6 +77,7 @@ export async function saveLeadAction(_prev: ActionResult | undefined, form: Form
 
   try {
     const saved = id ? await prisma.lead.update({ where: { id }, data }) : await prisma.lead.create({ data });
+    await logStatusChanges([leadChange(currentLead, saved)], "Panel: Master Lead / Chat WA");
     await syncRegistrationAdmin(saved.invoiceId, saved.ownerId);
     if (managesClass && linkedRegistration) {
       if (targetProduct && targetProduct.id !== linkedRegistration.productId && targetProduct.type !== "PRIVATE") {
@@ -120,6 +122,7 @@ export async function deleteLeadAction(id: number): Promise<ActionResult> {
   await requireStaff();
   const lead = await prisma.lead.delete({ where: { id } }).catch(() => null);
   if (!lead) return { error: "Lead tidak ditemukan atau sudah dihapus." };
+  await logStatusChanges([leadChange(lead, null)], "Panel: Master Lead (hapus)");
   revalidatePath("/admin/leads");
   return { ok: `Lead "${lead.nama}" dihapus.` };
 }
@@ -132,7 +135,7 @@ export async function quickUpdateLeadAction(id: number, status: string): Promise
   const statusFunnel = status || lead.statusFunnel;
   // lead tanpa owner diambil admin sales yang meng-update; Admin SmartChampion tidak mengambil lead
   const ownerId = session.role === "SMARTCHAMPION" ? lead.ownerId : (lead.ownerId ?? session.userId);
-  await prisma.lead.update({
+  const saved = await prisma.lead.update({
     where: { id },
     data: {
       statusFunnel,
@@ -142,6 +145,7 @@ export async function quickUpdateLeadAction(id: number, status: string): Promise
       ownerId,
     },
   });
+  await logStatusChanges([leadChange(lead, saved)], "Panel: Master Lead (status cepat)");
   if (!lead.ownerId && ownerId) await syncRegistrationAdmin(lead.invoiceId, ownerId);
   revalidatePath("/admin/leads");
   return { ok: `Status "${lead.nama}" → ${statusFunnel}. Kontak hari ini dicatat.` };
@@ -157,7 +161,9 @@ export async function deleteLeadsAction(ids: number[]): Promise<ActionResult> {
   const clean = [...new Set(ids.filter((n) => Number.isInteger(n) && n > 0))];
   if (!clean.length) return { error: "Tidak ada lead yang dipilih." };
   if (clean.length > MAX_BULK_DELETE) return { error: `Maksimal ${MAX_BULK_DELETE} lead sekali hapus.` };
+  const doomed = await prisma.lead.findMany({ where: { id: { in: clean } } });
   const r = await prisma.lead.deleteMany({ where: { id: { in: clean } } });
+  await logStatusChanges(doomed.map((l) => leadChange(l, null)), "Panel: Master Lead (hapus massal)");
   revalidatePath("/admin/leads");
   return { ok: `${r.count} lead berhasil dihapus.` };
 }
@@ -172,7 +178,9 @@ export async function deleteLeadsByFilterAction(query: string, expected: number)
   // pengaman: data berubah sejak halaman dibuka → minta konfirmasi ulang
   if (count !== expected) return { error: `Jumlah data berubah (${expected} → ${count}). Muat ulang halaman lalu coba lagi.` };
   if (count > MAX_BULK_DELETE) return { error: `Maksimal ${MAX_BULK_DELETE} lead sekali hapus. Persempit filter terlebih dahulu.` };
+  const doomed = await prisma.lead.findMany({ where });
   const r = await prisma.lead.deleteMany({ where });
+  await logStatusChanges(doomed.map((l) => leadChange(l, null)), "Panel: Master Lead (hapus massal)");
   revalidatePath("/admin/leads");
   return { ok: `${r.count} lead berhasil dihapus.` };
 }
@@ -256,6 +264,11 @@ export async function importLeadsAction(_prev: ImportState<LeadImportSample> | u
     console.error("[import lead]", e);
     return { error: `Import terhenti setelah ${inserted} baris karena kesalahan database. Periksa data lalu coba lagi.`, summary: { ...summary, inserted } };
   }
+  // lead impor yang langsung Paid menambah pemasukan
+  await logStatusChanges(
+    toInsert.map((v) => leadChange(null, { nama: v.data.nama, invoiceId: v.data.invoiceId ?? null, statusFunnel: v.data.statusFunnel, nominal: v.data.nominal ?? null, tanggalBayar: v.data.tanggalBayar ?? null })),
+    "Panel: Master Lead (impor)",
+  );
   revalidatePath("/admin/leads");
   revalidatePath("/admin");
   return { ok: `${inserted} lead berhasil diimpor dari ${file.name}.`, summary: { ...summary, mode: "commit", inserted } };

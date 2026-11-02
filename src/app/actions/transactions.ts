@@ -34,7 +34,7 @@ export async function syncTransactionAction(registrationId: number): Promise<Act
   if (!st) return { error: "Midtrans belum mencatat transaksi ini (peserta belum memilih metode bayar)." };
   const mapped = mapMidtransStatus(st);
   if (!mapped) return { error: `Status Midtrans: ${st.transaction_status} (belum bisa dipetakan).` };
-  await applyRegistrationStatus(reg.id, mapped, st.payment_type);
+  await applyRegistrationStatus(reg.id, mapped, st.payment_type, "Panel: Transaksi (cek Midtrans)");
   revalidatePath("/admin/transaksi");
   revalidatePath("/admin/pendaftar");
   revalidatePath("/admin/leads");

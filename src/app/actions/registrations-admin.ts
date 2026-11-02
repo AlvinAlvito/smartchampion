@@ -5,6 +5,7 @@ import type { RegistrationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePanel } from "@/lib/session";
 import { applyRegistrationStatus } from "@/lib/payments";
+import { leadChange, logStatusChanges } from "@/lib/status-log";
 import { REG_STATUS_LABEL } from "@/lib/constants";
 import { optInt, optStr, str } from "@/lib/utils";
 import type { ActionResult } from "@/lib/action-result";
@@ -64,12 +65,18 @@ export async function updateRegistrationAction(_prev: ActionResult | undefined, 
     if (reg.status === "PAID") {
       // Koreksi manual dari status lunas (mis. refund) — langsung set tanpa guard
       await prisma.registration.update({ where: { id }, data: { status, paidAt: null } });
-      await prisma.lead.updateMany({
-        where: { invoiceId: reg.code },
-        data: { statusFunnel: status === "PENDING" ? "Pending" : "Lost", statusBayar: status === "PENDING" ? "Pending" : "Belum Ada", tanggalBayar: null },
-      });
+      const leadData = { statusFunnel: status === "PENDING" ? "Pending" : "Lost", statusBayar: status === "PENDING" ? "Pending" : "Belum Ada", tanggalBayar: null };
+      const leadsBefore = await prisma.lead.findMany({ where: { invoiceId: reg.code } });
+      await prisma.lead.updateMany({ where: { invoiceId: reg.code }, data: leadData });
+      await logStatusChanges(
+        [
+          { entity: "REGISTRATION", action: "UPDATE", entityId: reg.id, label: reg.fullName, code: reg.code, fromStatus: reg.status, toStatus: status, fromNominal: reg.amount, toNominal: reg.amount, fromPaidAt: reg.paidAt, toPaidAt: null },
+          ...leadsBefore.map((l) => leadChange(l, { ...l, ...leadData })),
+        ],
+        "Panel: Peserta Terdaftar",
+      );
     } else {
-      await applyRegistrationStatus(id, status, status === "PAID" ? (reg.paymentType ?? "manual (admin)") : undefined);
+      await applyRegistrationStatus(id, status, status === "PAID" ? (reg.paymentType ?? "manual (admin)") : undefined, "Panel: Peserta Terdaftar");
     }
     statusMsg = ` Status → ${REG_STATUS_LABEL[status]}.`;
   }

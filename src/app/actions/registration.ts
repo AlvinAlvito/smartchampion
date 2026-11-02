@@ -173,7 +173,7 @@ export async function syncPaymentAction(code: string): Promise<ActionResult> {
   const st = await getTransactionStatus(reg.midtransOrderId);
   const mapped = st && mapMidtransStatus(st);
   if (!mapped) return { error: "Status pembayaran belum tersedia. Coba beberapa saat lagi." };
-  await applyRegistrationStatus(reg.id, mapped, st.payment_type);
+  await applyRegistrationStatus(reg.id, mapped, st.payment_type, "Peserta: cek pembayaran (Midtrans)");
   if (mapped === "PAID") return { ok: "Pembayaran diterima. Kamu resmi terdaftar! 🎉" };
   if (mapped === "PENDING") return { ok: "Pembayaran masih menunggu. Selesaikan sesuai instruksi Midtrans." };
   return { error: `Status pembayaran: ${mapped.toLowerCase()}.` };
@@ -184,13 +184,13 @@ export async function simulatePaymentAction(code: string): Promise<ActionResult>
   if (!simulationEnabled()) return { error: "Mode simulasi pembayaran tidak aktif di server ini." };
   const reg = await loadOwnRegistration(code);
   if (!reg) return { error: "Pendaftaran tidak ditemukan." };
-  await applyRegistrationStatus(reg.id, "PAID", "simulasi");
+  await applyRegistrationStatus(reg.id, "PAID", "simulasi", "Simulasi pembayaran");
   return { ok: "Pembayaran berhasil (simulasi). Selamat bergabung! 🎉" };
 }
 
 export async function cancelRegistrationAction(code: string): Promise<ActionResult> {
   const reg = await loadOwnRegistration(code);
   if (!reg || reg.status !== "PENDING") return { error: "Pendaftaran ini tidak bisa dibatalkan." };
-  await applyRegistrationStatus(reg.id, "CANCELLED");
+  await applyRegistrationStatus(reg.id, "CANCELLED", undefined, "Peserta membatalkan");
   return { ok: "Pendaftaran dibatalkan.", redirectTo: "/dashboard" };
 }

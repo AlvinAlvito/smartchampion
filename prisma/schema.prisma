@@ -114,6 +114,7 @@ model User {
   blastContacts        BlastContact[]
   blastCampaigns       BlastCampaign[]
   activityLogs         ActivityLog[]
+  statusLogs           StatusLog[]
 
   @@map("users")
 }
@@ -1137,6 +1138,40 @@ model BlastRecipient {
 }
 
 /// Log aktivitas panel admin (dasar KPI & Performa Admin SmartChampion: tutor, kelas & materi, pertemuan/worksheet, games)
+/// Jejak perubahan status pendaftaran & lead (lihat lib/status-log.ts). entityId tanpa relasi agar log tetap ada walau lead dihapus.
+model StatusLog {
+  id          Int       @id @default(autoincrement())
+  /// LEAD | REGISTRATION
+  entity      String    @db.VarChar(20)
+  /// CREATE | UPDATE | DELETE
+  action      String    @db.VarChar(12)
+  entityId    Int?
+  /// nama saat itu
+  label       String?   @db.VarChar(160)
+  /// kode pendaftaran / invoice
+  code        String?   @db.VarChar(40)
+  fromStatus  String?   @db.VarChar(20)
+  toStatus    String?   @db.VarChar(20)
+  fromNominal Int?
+  toNominal   Int?
+  fromPaidAt  DateTime?
+  toPaidAt    DateTime?
+  /// kosong = sistem (mis. notifikasi Midtrans)
+  actorId     Int?
+  /// nama pelaku saat itu
+  actorName   String?   @db.VarChar(120)
+  /// asal perubahan, mis. "Panel: Peserta Terdaftar"
+  source      String    @db.VarChar(60)
+  createdAt   DateTime  @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@map("status_logs")
+}
+
 model ActivityLog {
   id        Int      @id @default(autoincrement())
   userId    Int

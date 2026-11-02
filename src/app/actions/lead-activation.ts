@@ -7,6 +7,7 @@ import { requirePanel } from "@/lib/session";
 import { normalizePhone } from "@/lib/utils";
 import { generateRegistrationCode } from "@/lib/payments";
 import { limitAction } from "@/lib/security";
+import { logStatusChanges } from "@/lib/status-log";
 import { leadProductOf } from "@/lib/constants";
 import type { ActionResult } from "@/lib/action-result";
 
@@ -140,6 +141,10 @@ export async function enrollLeadAction(input: { leadId: number; productId: numbe
       : []),
   ]);
 
+  await logStatusChanges(
+    [{ entity: "REGISTRATION", action: "CREATE", label: lead.nama, code, toStatus: "PAID", toNominal: lead.nominal, toPaidAt: lead.tanggalBayar ?? new Date() }],
+    "Panel: Master Lead (daftarkan ke kelas)",
+  );
   revalidatePath("/admin/leads");
   revalidatePath("/admin/pendaftar");
   revalidatePath(`/admin/produk/${product.id}`);

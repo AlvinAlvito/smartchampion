@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, Bot, BriefcaseBusiness, ClipboardList, Contact, DatabaseBackup, Gamepad2, Globe, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, TicketPercent, Megaphone, Menu, MessageSquareHeart, MessagesSquare, PanelLeftClose, PanelLeftOpen, Presentation, Receipt, Send, Trophy, Users, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, BriefcaseBusiness, ClipboardList, Contact, DatabaseBackup, Gamepad2, Globe, GraduationCap, History, LayoutDashboard, LifeBuoy, LogOut, TicketPercent, Megaphone, Menu, MessageSquareHeart, MessagesSquare, PanelLeftClose, PanelLeftOpen, Presentation, Receipt, Send, Trophy, Users, X, type LucideIcon } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -169,6 +169,7 @@ export function AdminShell({ user, children, initialCollapsed = false }: { user:
       ? [
           ...ITEMS.map((it) => (it.superLabel ? { ...it, label: it.superLabel } : it)),
           { href: "/admin/users", label: "Pengguna", icon: Users },
+          { href: "/admin/log-status", label: "Log Status", icon: History },
           ...(user.role === "ROOT" ? [{ href: "/admin/backup", label: "Backup Spreadsheet", icon: DatabaseBackup }] : []),
         ]
       : user.role === "SMARTCHAMPION"

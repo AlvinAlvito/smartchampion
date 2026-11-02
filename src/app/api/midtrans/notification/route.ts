@@ -24,6 +24,6 @@ export async function POST(request: Request) {
   if (Number(body.gross_amount) !== reg.amount) return NextResponse.json({ message: "amount mismatch" }, { status: 400 });
 
   const status = mapMidtransStatus(body);
-  if (status) await applyRegistrationStatus(reg.id, status, body.payment_type);
+  if (status) await applyRegistrationStatus(reg.id, status, body.payment_type, "Midtrans (otomatis)");
   return NextResponse.json({ message: "ok" });
 }
