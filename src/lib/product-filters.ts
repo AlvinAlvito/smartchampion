@@ -1,7 +1,7 @@
 import type { Jenjang, Prisma, ProductStatus, ProductType } from "@prisma/client";
 
 const JENJANG: Jenjang[] = ["SD", "SMP", "SMA", "UMUM"];
-const TYPES: ProductType[] = ["COC", "PRIVATE", "OTHER"];
+const TYPES: ProductType[] = ["COC", "PRIVATE", "OTHER", "COLLAB"];
 const STATUSES: ProductStatus[] = ["DRAFT", "OPEN", "RUNNING", "CLOSED"];
 
 export type ProductFilters = { q: string; jenjang: Jenjang | ""; tipe: ProductType | ""; status: ProductStatus | "" };

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CircleCheck, CircleDollarSign, CircleX, ExternalLink, FileSpreadsheet, Filter, Hourglass, Percent, Receipt, RotateCcw, Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePanel } from "@/lib/session";
-import { PRODUCT_TYPE_LABEL, REG_STATUS_LABEL } from "@/lib/constants";
+import { PRODUCT_TYPE_LABEL, PRODUCT_TYPE_TONE, REG_STATUS_LABEL } from "@/lib/constants";
 import { buildTransactionWhere, paymentLabel, readTransactionFilters, transactionFiltersToQuery, WEB_TRANSACTION } from "@/lib/transaction-filters";
 import { cn, formatDate, formatRupiah } from "@/lib/utils";
 import { Badge, PageTitle, StatCard, statusTone } from "@/components/ui";
@@ -162,7 +162,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/adm
                 <td className="max-w-[220px] text-xs">
                   {r.product ? (
                     <>
-                      <Badge tone={r.product.type === "COC" ? "brand" : r.product.type === "OTHER" ? "blue" : "yellow"}>{PRODUCT_TYPE_LABEL[r.product.type] ?? r.product.type}</Badge>
+                      <Badge tone={PRODUCT_TYPE_TONE[r.product.type] ?? "brand"}>{PRODUCT_TYPE_LABEL[r.product.type] ?? r.product.type}</Badge>
                       <span className="mt-0.5 block truncate font-medium text-navy-700">{r.product.name}</span>
                       {r.sessionsBought ? <span className="block text-amber-700">Paket {r.sessionsBought}x pertemuan</span> : null}
                     </>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Jenjang, MaterialType, ProductStatus, ProductType } from "@prisma/client";
+import { Prisma, type Jenjang, type MaterialType, type ProductStatus, type ProductType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requirePanel } from "@/lib/session";
 import { optInt, optStr, parseWibDate, slugify, str, safeUrl } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { defaultPackages } from "@/lib/packages";
 import { parseWaGroupUrl } from "@/lib/wa-group";
 import { productWhere, readProductFilters } from "@/lib/product-filters";
 import { logActivity } from "@/lib/activity";
+import { COLLAB_MAX_STUDENTS, type CollabPricing } from "@/lib/collab";
 
 const JENJANG: Jenjang[] = ["SD", "SMP", "SMA", "UMUM"];
 const STATUS: ProductStatus[] = ["DRAFT", "OPEN", "RUNNING", "CLOSED"];
@@ -35,9 +36,10 @@ export async function saveProductAction(_prev: ActionResult | undefined, form: F
   const jenjang = str(form, "jenjang") as Jenjang;
   const status = str(form, "status") as ProductStatus;
   const rawType = str(form, "type");
-  const type: ProductType = rawType === "PRIVATE" ? "PRIVATE" : rawType === "OTHER" ? "OTHER" : "COC";
+  const type: ProductType = rawType === "PRIVATE" ? "PRIVATE" : rawType === "OTHER" ? "OTHER" : rawType === "COLLAB" ? "COLLAB" : "COC";
   const vip = type === "PRIVATE";
   const other = type === "OTHER";
+  const collab = type === "COLLAB";
   const sessionCount = optInt(form, "sessionCount");
 
   const fe: Record<string, string[]> = {};
@@ -48,8 +50,27 @@ export async function saveProductAction(_prev: ActionResult | undefined, form: F
   if (!STATUS.includes(status)) fe.status = ["Pilih status"];
   if (!str(form, "shortDesc")) fe.shortDesc = ["Deskripsi singkat wajib diisi"];
   if (other && (!sessionCount || sessionCount < 1 || sessionCount > 100)) fe.sessionCount = ["Isi jumlah pertemuan 1–100"];
+  // Collaborative Class: price = luring per jam; daring, harga coret & biaya peserta tambahan di collabPricing
+  const collabPricing: CollabPricing | null = collab
+    ? {
+        onlinePrice: optInt(form, "onlinePrice"),
+        offlineNormal: optInt(form, "offlineNormal"),
+        onlineNormal: optInt(form, "onlineNormal"),
+        extraPerStudent: optInt(form, "extraPerStudent"),
+        note: optStr(form, "collabNote")?.slice(0, 300) ?? null,
+      }
+    : null;
+  const collabMax = collab ? (optInt(form, "maxQuota") ?? COLLAB_MAX_STUDENTS) : null;
+  if (collabPricing) {
+    if (price != null && price <= 0) fe.price = ["Harga luring harus lebih dari 0"];
+    if (collabPricing.onlinePrice != null && collabPricing.onlinePrice <= 0) fe.onlinePrice = ["Harga daring tidak valid"];
+    if (collabPricing.offlineNormal != null && price != null && collabPricing.offlineNormal <= price) fe.offlineNormal = ["Harga normal harus lebih besar dari harga luring"];
+    if (collabPricing.onlineNormal != null && (!collabPricing.onlinePrice || collabPricing.onlineNormal <= collabPricing.onlinePrice))
+      fe.onlineNormal = ["Harga normal harus lebih besar dari harga daring"];
+    if (!collabMax || collabMax < 1 || collabMax > 500) fe.maxQuota = ["Isi maksimal peserta 1–500"];
+  }
   // Early bird (bukan untuk VIP Privat): harga promo + rentang tanggal; harga normal tampil dicoret selama periode itu
-  const earlyPrice = vip ? null : optInt(form, "earlyPrice");
+  const earlyPrice = vip || collab ? null : optInt(form, "earlyPrice");
   const earlyStart = earlyPrice != null ? parseWibDate(form.get("earlyStart")) : null;
   const earlyEnd = earlyPrice != null ? parseWibDate(form.get("earlyEnd")) : null;
   if (earlyPrice != null) {
@@ -81,10 +102,11 @@ export async function saveProductAction(_prev: ActionResult | undefined, form: F
     earlyEnd,
     // VIP Privat: harga selalu per pertemuan & tanpa kuota minimal
     // Lainnya: harga sekali bayar untuk seluruh pertemuan, tanpa kuota minimal (kapasitas opsional)
-    priceUnit: vip ? "pertemuan" : str(form, "priceUnit") || (other ? "paket" : "bulan"),
-    minQuota: vip || other ? 1 : Math.max(1, minQuota),
-    maxQuota: vip ? null : optInt(form, "maxQuota"),
-    quotaDisplay: other ? "HIDDEN" : QUOTA_DISPLAY_VALUES.includes(str(form, "quotaDisplay")) ? str(form, "quotaDisplay") : "AUTO",
+    priceUnit: vip ? "pertemuan" : collab ? "jam" : str(form, "priceUnit") || (other ? "paket" : "bulan"),
+    minQuota: vip || other || collab ? 1 : Math.max(1, minQuota),
+    maxQuota: vip ? null : collab ? collabMax : optInt(form, "maxQuota"),
+    collabPricing: collabPricing ?? Prisma.DbNull,
+    quotaDisplay: other || collab ? "HIDDEN" : QUOTA_DISPLAY_VALUES.includes(str(form, "quotaDisplay")) ? str(form, "quotaDisplay") : "AUTO",
     sessionCount: other ? sessionCount : null,
     scheduleInfo: optStr(form, "scheduleInfo"),
     waGroupUrl: waGroup.url,

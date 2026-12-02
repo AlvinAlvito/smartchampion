@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarClock, CalendarDays, Check, CircleCheck, Clock, Crown, Gamepad2, Lock, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, CalendarDays, Check, CircleCheck, Clock, Crown, Gamepad2, Handshake, Info, Lock, MessageCircle, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { paidCountByProduct } from "@/lib/queries";
 import { getSession } from "@/lib/session";
@@ -14,6 +14,7 @@ import { ClassTutors } from "@/components/class-tutors";
 import { PackagePicker } from "./package-picker";
 import { ClassGallery, FlyerPreview, FlyerPreviewMobile, MadingSlider } from "@/components/class-showcase";
 import { quotaHype, quotaVisible } from "@/lib/quota";
+import { COLLAB_MAX_STUDENTS, collabContactUrl, collabFromPrice, collabOptions, readCollabPricing } from "@/lib/collab";
 import { JsonLd } from "@/components/json-ld";
 import { NOINDEX, SITE_NAME, SITE_URL, abs, breadcrumbLd, pageMeta } from "@/lib/seo";
 
@@ -23,13 +24,16 @@ export async function generateMetadata({ params }: PageProps<"/kelas/[slug]">) {
   const { slug } = await params;
   const p = await prisma.product.findUnique({
     where: { slug },
-    select: { name: true, shortDesc: true, price: true, priceUnit: true, jenjang: true, type: true, status: true },
+    select: { name: true, shortDesc: true, price: true, priceUnit: true, jenjang: true, type: true, status: true, collabPricing: true },
   });
   if (!p || p.status === "DRAFT") return { title: "Kelas tidak ditemukan", ...NOINDEX };
   const vip = p.type === "PRIVATE";
+  const collab = p.type === "COLLAB";
   return pageMeta({
-    title: `${p.name} — ${vip ? "Les Privat" : "Kelas"} Olimpiade Online ${JENJANG_LABEL[p.jenjang] ?? ""}`.trim(),
-    description: `${p.shortDesc} Mulai ${formatRupiah(currentPrice(p))}/${p.priceUnit}. ${vip ? "Belajar 1-on-1 bersama tutor, jadwal fleksibel." : "Kelas grup online bersama tutor medalis."} Daftar online di Pelatihan POSI.`,
+    title: collab ? `${p.name} — Collaborative Class Sekolah & Instansi` : `${p.name} — ${vip ? "Les Privat" : "Kelas"} Olimpiade Online ${JENJANG_LABEL[p.jenjang] ?? ""}`.trim(),
+    description: collab
+      ? `${p.shortDesc} Mulai ${formatRupiah(collabFromPrice(p))}/jam, luring atau daring. Hubungi admin Pelatihan POSI untuk kerja sama.`
+      : `${p.shortDesc} Mulai ${formatRupiah(currentPrice(p))}/${p.priceUnit}. ${vip ? "Belajar 1-on-1 bersama tutor, jadwal fleksibel." : "Kelas grup online bersama tutor medalis."} Daftar online di Pelatihan POSI.`,
     path: `/kelas/${slug}`,
   });
 }
@@ -53,6 +57,7 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
   const canRegister = ["OPEN", "RUNNING"].includes(product.status);
   const vip = product.type === "PRIVATE";
   const other = product.type === "OTHER";
+  const collab = product.type === "COLLAB";
   const showQuota = quotaVisible({ ...product, paidCount: paid });
   const hype = showQuota ? quotaHype({ ...product, paidCount: paid }) : null;
   const myRegs = session
@@ -79,7 +84,7 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
       {
         "@type": "Offer",
         category: "Paid",
-        price: currentPrice(product),
+        price: collab ? collabFromPrice(product) : currentPrice(product),
         priceCurrency: "IDR",
         availability: canRegister ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
         url: abs(`/kelas/${product.slug}`),
@@ -88,7 +93,7 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
     hasCourseInstance: [
       {
         "@type": "CourseInstance",
-        courseMode: "Online",
+        courseMode: collab ? "Blended" : "Online",
         ...(product.startDate ? { startDate: product.startDate.toISOString().slice(0, 10) } : {}),
         ...(instructors.length ? { instructor: instructors.map((t) => ({ "@type": "Person", name: t.nama })) } : {}),
       },
@@ -192,6 +197,8 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
                 <CalendarClock className="h-4 w-4" />{" "}
                 {vip
                   ? "Jadwal privat diatur bersama tutor setelah pembayaran, menyesuaikan waktu luangmu."
+                  : collab
+                    ? "Jadwal, jumlah jam & tempat disepakati bersama instansi mitra."
                   : other
                     ? `Program ${product.sessionCount ?? 1}x pertemuan — jadwal diumumkan admin kepada peserta yang sudah terdaftar.`
                     : `Jadwal pertemuan diumumkan setelah kuota minimal ${product.minQuota} peserta terpenuhi.`}
@@ -203,7 +210,9 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
         </div>
 
         <aside className="h-fit animate-fade-up lg:sticky lg:top-24">
-          {vip ? (
+          {collab ? (
+            <CollabPriceCard name={product.name} price={product.price} collabPricing={product.collabPricing} maxQuota={product.maxQuota} canRegister={canRegister} />
+          ) : vip ? (
             <div className="card overflow-hidden p-0!">
               <div className="bg-linear-to-br from-amber-50 to-white p-6">
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
@@ -321,5 +330,59 @@ export default async function KelasDetailPage({ params }: PageProps<"/kelas/[slu
         </aside>
       </div>
     </>
+  );
+}
+
+/** Kartu biaya Collaborative Class: harga per jam luring & daring (dengan coretan), aturan peserta, tombol WhatsApp admin */
+function CollabPriceCard(p: { name: string; price: number; collabPricing: unknown; maxQuota: number | null; canRegister: boolean }) {
+  const options = collabOptions(p);
+  const c = readCollabPricing(p.collabPricing);
+  const max = p.maxQuota ?? COLLAB_MAX_STUDENTS;
+  return (
+    <div className="card overflow-hidden p-0!">
+      <div className="bg-linear-to-br from-emerald-50 to-white p-6">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+          <Handshake className="h-4 w-4" /> Collaborative Class · paket kelas
+        </p>
+        <div className="mt-3 space-y-3">
+          {options.map((o) => (
+            <div key={o.key} className="rounded-2xl bg-white p-3 ring-1 ring-emerald-100">
+              <p className="text-xs font-bold text-navy-500">{o.label}</p>
+              {o.normal && <p className="text-sm font-semibold text-rose-500 line-through">{formatRupiah(o.normal)}</p>}
+              <p className="text-2xl font-extrabold tracking-tight text-navy-900">{formatRupiah(o.price)}</p>
+              <p className="text-xs text-navy-400">per jam · maks {max} peserta per kelas</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-5 p-6">
+        {p.canRegister ? (
+          <a href={collabContactUrl(p.name)} target="_blank" rel="noreferrer" className="btn-primary w-full py-3 text-base">
+            <MessageCircle className="h-4 w-4" /> Hubungi admin
+          </a>
+        ) : (
+          <button disabled className="btn-secondary w-full">
+            <Lock className="h-4 w-4" /> Sedang tidak menerima kerja sama
+          </button>
+        )}
+        <p className="-mt-2 text-center text-xs font-semibold text-emerald-700">Hubungi admin untuk mendapatkan diskon & promo menarik.</p>
+        <ul className="space-y-2 border-t border-navy-50 pt-4 text-xs text-navy-500">
+          <li className="flex gap-2">
+            <Users className="h-4 w-4 shrink-0 text-emerald-500" />
+            {c.extraPerStudent
+              ? `Kelas lebih dari ${max} peserta dikenakan tambahan ${formatRupiah(c.extraPerStudent)} per peserta.`
+              : `Maksimal ${max} peserta per kelas.`}
+          </li>
+          {c.note && (
+            <li className="flex gap-2">
+              <Info className="h-4 w-4 shrink-0 text-emerald-500" /> {c.note}
+            </li>
+          )}
+          <li className="flex gap-2">
+            <CalendarDays className="h-4 w-4 shrink-0 text-brand-500" /> Jadwal, jumlah jam & tempat disepakati bersama admin.
+          </li>
+        </ul>
+      </div>
+    </div>
   );
 }

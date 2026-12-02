@@ -15,7 +15,7 @@ const DAY_MS = 24 * 3600_000;
 
 /** Status periode early bird; null bila kelas tidak punya early bird */
 export function earlyBirdState(p: EarlyPriced, now = new Date()): "upcoming" | "active" | "ended" | null {
-  if (p.type === "PRIVATE" || p.earlyPrice == null || p.earlyPrice >= p.price) return null;
+  if (p.type === "PRIVATE" || p.type === "COLLAB" || p.earlyPrice == null || p.earlyPrice >= p.price) return null;
   if (p.earlyStart && now < p.earlyStart) return "upcoming";
   // earlyEnd disimpan sebagai pukul 00.00 WIB hari terakhir → berlaku sampai akhir hari itu
   if (p.earlyEnd && now.getTime() >= p.earlyEnd.getTime() + DAY_MS) return "ended";

@@ -156,6 +156,11 @@ export default async function ProdukPage({ searchParams }: PageProps<"/admin/pro
                           LAINNYA · {p.sessionCount ?? "?"}x pertemuan
                         </span>
                       )}
+                      {p.type === "COLLAB" && (
+                        <span className="ml-1.5 inline-block rounded-md bg-emerald-100 px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-emerald-800">
+                          COLLABORATIVE
+                        </span>
+                      )}
                       {p.type === "PRIVATE" && (
                         <span className="ml-1.5 inline-block rounded-md bg-amber-400 px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-navy-950">
                           VIP
@@ -180,8 +185,8 @@ export default async function ProdukPage({ searchParams }: PageProps<"/admin/pro
                     <span className="font-semibold text-navy-600">
                       {p.type === "PRIVATE"
                         ? `${filled} peserta VIP aktif`
-                        : p.type === "OTHER"
-                          ? `${filled}${p.maxQuota ? `/${p.maxQuota}` : ""} peserta lunas`
+                        : p.type === "OTHER" || p.type === "COLLAB"
+                          ? `${filled}${p.type === "OTHER" && p.maxQuota ? `/${p.maxQuota}` : ""} peserta lunas`
                           : `${filled}/${p.minQuota} peserta lunas`}
                       {p.type === "COC" && (
                         <span className="ml-1.5 font-normal text-navy-400" title="Tampilan progres kuota di katalog publik">

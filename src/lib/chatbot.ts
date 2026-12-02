@@ -6,6 +6,7 @@ import { JENJANG_LABEL, PRODUCT_STATUS_LABEL } from "./constants";
 import { formatDate, formatRupiah } from "./utils";
 import { ADMIN_CONTACTS, BOT_NAME } from "./chatbot-config";
 import { quotaVisible } from "./quota";
+import { COLLAB_MAX_STUDENTS, collabOptions, readCollabPricing } from "./collab";
 import { activeEarlyBird, earlyRangeLabel, type EarlyPriced } from "./pricing";
 import type { CloneContext } from "./admin-bot";
 
@@ -73,6 +74,14 @@ export async function buildLiveContext(opts: LiveOptions = {}) {
               .map((k) => `${k.sessions}x ${formatRupiah(k.price)}`)
               .join(", ") || "tanya admin"
           } (bayar sekali per paket)`
+        : p.type === "COLLAB"
+          ? `Collaborative Class (kerja sama instansi/sekolah): ${collabOptions(p)
+              .map((o) => `${o.label} ${formatRupiah(o.price)}/jam`)
+              .join(", ")} untuk maks ${p.maxQuota ?? COLLAB_MAX_STUDENTS} peserta per kelas${
+              readCollabPricing(p.collabPricing).extraPerStudent
+                ? `, lebih dari itu +${formatRupiah(readCollabPricing(p.collabPricing).extraPerStudent)}/peserta`
+                : ""
+            }; tidak daftar online, arahkan hubungi admin`
         : p.type === "OTHER"
           ? `${p.sessionCount ?? 1}x pertemuan, sekali bayar, tanpa kuota minimal`
           : !quotaVisible(p)

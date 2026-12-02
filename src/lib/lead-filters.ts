@@ -70,6 +70,7 @@ export const LEAD_PRODUCT_FILTERS = [
   { v: "bundling", l: "Mimpi.mu & COC" },
   { v: "VIP Privat", l: "VIP Privat" },
   { v: "Olimpiade", l: "Olimpiade" },
+  { v: "Collaborative Class", l: "Collaborative Class" },
   { v: "none", l: "Produk kosong" },
 ] as const;
 
@@ -85,6 +86,8 @@ function produkWhere(produk: string): Prisma.LeadWhereInput {
       return { OR: [{ produk: { contains: "VIP" } }, { produk: { contains: "Privat" } }] };
     case "Olimpiade":
       return { produk: { contains: "Olimpiade" } };
+    case "Collaborative Class":
+      return { produk: { contains: "Collaborative" } };
     case "none":
       return { OR: [{ produk: null }, { produk: "" }] };
     default:

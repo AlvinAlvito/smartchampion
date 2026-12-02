@@ -34,12 +34,14 @@ export const REVENUE_GROUPS = [
   { key: "coc", label: "COC" },
   { key: "vip", label: "VIP Privat" },
   { key: "bundling", label: "Bundling (Mimpi.mu & COC)" },
+  { key: "collab", label: "Collaborative Class" },
   { key: "lain", label: "Lainnya" },
 ] as const;
 export type RevenueKey = (typeof REVENUE_GROUPS)[number]["key"];
 type RevenueRow = Record<RevenueKey, number> & { label: string; total: number };
 
 export function revenueKeyOf(produk: string | null): RevenueKey {
+  if ((produk ?? "").toLowerCase().includes("collaborative")) return "collab";
   const prods = productsOf(produk);
   if (prods.length > 1) return "bundling";
   return prods[0] === "Mimpi.mu" ? "mimpi" : prods[0] === "COC" ? "coc" : prods[0] === "VIP Privat" ? "vip" : "lain";
@@ -97,7 +99,7 @@ export function buildSalesTrend(sales: Awaited<ReturnType<typeof getProductSales
   const mimpiSrc = new Map<string, SourceRow>(kept.map((k) => [k, emptySrc(labelOf(k))]));
   const cocSrc = new Map<string, SourceRow>(kept.map((k) => [k, emptySrc(labelOf(k))]));
   const totals = { mimpi: 0, coc: 0, vip: 0 };
-  const emptyRev = (label: string): RevenueRow => ({ label, mimpi: 0, coc: 0, vip: 0, bundling: 0, lain: 0, total: 0 });
+  const emptyRev = (label: string): RevenueRow => ({ label, mimpi: 0, coc: 0, vip: 0, bundling: 0, collab: 0, lain: 0, total: 0 });
   const revenue = new Map<string, RevenueRow>(kept.map((k) => [k, emptyRev(labelOf(k))]));
   const revenueTotals = { ...emptyRev("total"), missingNominal: 0, transactions: 0 };
   const srcTotals = { mimpi: emptySrc("total"), coc: emptySrc("total") };

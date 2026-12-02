@@ -74,7 +74,7 @@ export default async function TutorAdminPage({ searchParams }: PageProps<"/admin
           {classes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
-              {c.type === "PRIVATE" ? " (VIP Privat)" : c.type === "OTHER" ? " (Lainnya)" : ""}
+              {c.type === "PRIVATE" ? " (VIP Privat)" : c.type === "OTHER" ? " (Lainnya)" : c.type === "COLLAB" ? " (Collaborative Class)" : ""}
             </option>
           ))}
         </select>

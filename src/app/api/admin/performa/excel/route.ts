@@ -98,10 +98,10 @@ export async function GET(request: NextRequest) {
     });
 
   // rekap per bulan/hari = isi grafik (unit per produk) + grafik pemasukan
-  type RekapRow = { label: string; mimpi: number; coc: number; vip: number; units: number; rMimpi: number; rCoc: number; rVip: number; rBundling: number; rLain: number; rTotal: number };
+  type RekapRow = { label: string; mimpi: number; coc: number; vip: number; units: number; rMimpi: number; rCoc: number; rVip: number; rBundling: number; rCollab: number; rLain: number; rTotal: number };
   const rekap: RekapRow[] = trend.byProduct.map((b, i) => {
     const r = trend.revenue[i];
-    return { label: b.label, mimpi: b.mimpi, coc: b.coc, vip: b.vip, units: b.mimpi + b.coc + b.vip, rMimpi: r.mimpi, rCoc: r.coc, rVip: r.vip, rBundling: r.bundling, rLain: r.lain, rTotal: r.total };
+    return { label: b.label, mimpi: b.mimpi, coc: b.coc, vip: b.vip, units: b.mimpi + b.coc + b.vip, rMimpi: r.mimpi, rCoc: r.coc, rVip: r.vip, rBundling: r.bundling, rCollab: r.collab, rLain: r.lain, rTotal: r.total };
   });
   const rt = trend.revenueTotals;
   rekap.push({
@@ -114,6 +114,7 @@ export async function GET(request: NextRequest) {
     rCoc: rt.coc,
     rVip: rt.vip,
     rBundling: rt.bundling,
+    rCollab: rt.collab,
     rLain: rt.lain,
     rTotal: rt.total,
   });
@@ -147,6 +148,7 @@ export async function GET(request: NextRequest) {
         { header: "Pemasukan COC", value: (r) => r.rCoc, numFmt: FMT.rupiah },
         { header: "Pemasukan VIP Privat", value: (r) => r.rVip, numFmt: FMT.rupiah },
         { header: "Pemasukan Bundling", value: (r) => r.rBundling, numFmt: FMT.rupiah },
+        { header: "Pemasukan Collaborative Class", value: (r) => r.rCollab, numFmt: FMT.rupiah },
         { header: "Pemasukan Lainnya", value: (r) => r.rLain, numFmt: FMT.rupiah },
         { header: "Total Pemasukan", value: (r) => r.rTotal, numFmt: FMT.rupiah },
       ],

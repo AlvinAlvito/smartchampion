@@ -116,6 +116,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/admin/pr
                 <span className="badge bg-white/15 text-white">{JENJANG_LABEL[product.jenjang]}</span>
                 <span className="badge bg-white/15 text-white">{product.level}</span>
                 {vip && <span className="badge bg-amber-400 text-navy-950">VIP Privat</span>}
+                {product.type === "COLLAB" && <span className="badge bg-emerald-300 text-navy-950">Collaborative Class</span>}
                 {product.type === "OTHER" && (
                   <span className="badge bg-sky-300 text-navy-950">Lainnya · {product.sessionCount ?? "?"}x pertemuan</span>
                 )}
@@ -206,6 +207,10 @@ export default async function ProductDetailPage({ params }: PageProps<"/admin/pr
           </p>
           {vip ? (
             <p className="text-sm text-navy-500">{registrations.length} peserta VIP aktif · jadwal diatur bersama tutor.</p>
+          ) : product.type === "COLLAB" ? (
+            <p className="text-sm text-navy-500">
+              <b className="text-navy-900">{registrations.length}</b> peserta lunas · didaftarkan admin lewat Master Lead (maks {product.maxQuota ?? "?"} per kelas).
+            </p>
           ) : product.type === "OTHER" ? (
             <p className="text-sm text-navy-500">
               <b className="text-navy-900">{registrations.length}</b>

@@ -25,7 +25,7 @@ export const REGISTRATION_SOURCES = [
 
 export const LEAD_CATEGORIES = ["Bukan Lead", "Calon Customer", "Customer Baru", "Customer Lama"] as const;
 
-export const LEAD_PRODUCTS = ["Mimpi.mu", "COC", "VIP Privat", "Mimpi.mu & COC", "Olimpiade"] as const;
+export const LEAD_PRODUCTS = ["Mimpi.mu", "COC", "VIP Privat", "Mimpi.mu & COC", "Olimpiade", "Collaborative Class"] as const;
 
 /** Urutan status funnel (dipakai juga untuk grafik) */
 export const FUNNEL_STATUSES = ["Baru", "Dihubungi", "Follow-up", "Trial", "Pending", "Paid", "Lost"] as const;
@@ -132,10 +132,13 @@ export const PRODUCT_TYPE_LABEL: Record<string, string> = {
   COC: "Kelas Grup (COC)",
   PRIVATE: "VIP Privat",
   OTHER: "Lainnya",
+  COLLAB: "Collaborative Class",
 };
 
 /** Nama produk di Master Lead untuk tiap jenis produk (dipakai statistik penjualan). */
-export const PRODUCT_TYPE_LEAD: Record<string, string> = { COC: "COC", PRIVATE: "VIP Privat", OTHER: "Lainnya" };
+export const PRODUCT_TYPE_LEAD: Record<string, string> = { COC: "COC", PRIVATE: "VIP Privat", OTHER: "Lainnya", COLLAB: "Collaborative Class" };
+/** Warna badge jenis produk di tabel admin */
+export const PRODUCT_TYPE_TONE: Record<string, "brand" | "blue" | "yellow" | "green"> = { COC: "brand", OTHER: "blue", PRIVATE: "yellow", COLLAB: "green" };
 /** Produk di Master Lead dari jenis produk kelas */
 export const leadProductOf = (type: string | null | undefined) => PRODUCT_TYPE_LEAD[type ?? "COC"] ?? "COC";
 

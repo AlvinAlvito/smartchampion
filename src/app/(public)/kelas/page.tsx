@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { Jenjang } from "@prisma/client";
-import { Award, BookOpen, ChevronRight, Crown, GraduationCap, Layers, School, Search, Shapes, Sparkles, Users } from "lucide-react";
+import { Award, BookOpen, ChevronRight, Crown, GraduationCap, Handshake, Layers, School, Search, Shapes, Sparkles, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { TutorAvatar } from "@/components/tutor-avatar";
 import { getCatalog } from "@/lib/queries";
@@ -25,6 +25,7 @@ const TYPE_FILTERS = [
   { v: "", l: "Semua produk", icon: Layers },
   { v: "COC", l: "Kelas Grup (COC)", icon: Users },
   { v: "PRIVATE", l: "VIP Privat", icon: Crown },
+  { v: "COLLAB", l: "Collaborative Class", icon: Handshake },
   { v: "OTHER", l: "Lainnya", icon: Shapes },
 ];
 
@@ -40,7 +41,7 @@ export default async function KatalogPage({ searchParams }: PageProps<"/kelas">)
   const sp = await searchParams;
   const jenjang = typeof sp.jenjang === "string" ? sp.jenjang : "";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
-  const tipe = sp.tipe === "PRIVATE" || sp.tipe === "COC" || sp.tipe === "OTHER" ? sp.tipe : "";
+  const tipe = sp.tipe === "PRIVATE" || sp.tipe === "COC" || sp.tipe === "OTHER" || sp.tipe === "COLLAB" ? sp.tipe : "";
 
   const [catalog, tutorCount, tutors] = await Promise.all([
     getCatalog({
@@ -83,7 +84,9 @@ export default async function KatalogPage({ searchParams }: PageProps<"/kelas">)
         subtitle={
           tipe === "PRIVATE"
             ? "Belajar 1-on-1 bersama tutor. Pilih paket pertemuan, bayar sekali, jadwal diatur fleksibel."
-            : "Pilih bidang & jenjang. Kelas grup COC dimulai setelah minimal 15 peserta lunas, atau pilih VIP Privat untuk belajar 1-on-1."
+            : tipe === "COLLAB"
+              ? "Kelas kerja sama untuk sekolah, dinas pendidikan & instansi: luring atau daring, kurikulum disesuaikan kebutuhan."
+              : "Pilih bidang & jenjang. Kelas grup COC dimulai setelah minimal 15 peserta lunas, atau pilih VIP Privat untuk belajar 1-on-1."
         }
       >
         {tutorCount > 0 && (
@@ -121,7 +124,9 @@ export default async function KatalogPage({ searchParams }: PageProps<"/kelas">)
                   active
                     ? t.v === "PRIVATE"
                       ? "bg-linear-to-r from-amber-300 to-amber-500 text-navy-950 shadow-amber-500/30"
-                      : "bg-white text-brand-700 ring-2 ring-brand-300"
+                      : t.v === "COLLAB"
+                        ? "bg-linear-to-r from-emerald-400 to-emerald-600 text-white shadow-emerald-500/30"
+                        : "bg-white text-brand-700 ring-2 ring-brand-300"
                     : "bg-white/90 text-navy-500 ring-1 ring-navy-100 hover:text-brand-700",
                 )}
               >

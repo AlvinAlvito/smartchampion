@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ClipboardList, Contact, ExternalLink, LogIn, MessageCircle, Save } from "lucide-react";
 import { updateRegistrationAction } from "@/app/actions/registrations-admin";
 import { impersonateAction } from "@/app/actions/impersonate";
-import { PRODUCT_TYPE_LABEL, REG_STATUS_LABEL } from "@/lib/constants";
+import { PRODUCT_TYPE_LABEL, PRODUCT_TYPE_TONE, REG_STATUS_LABEL } from "@/lib/constants";
 import { formatDate, formatRupiah } from "@/lib/utils";
 import { ConfirmButton, Modal } from "@/components/modal";
 import { SubmitButton, useFormAction } from "@/components/form-buttons";
@@ -290,7 +290,7 @@ export function RegistrationsTable({
                 <td className="max-w-[220px] truncate text-xs font-medium text-navy-700">
                   {r.product ? (
                     <>
-                      <Badge tone={r.product.type === "COC" ? "brand" : r.product.type === "OTHER" ? "blue" : "yellow"} className="mb-1">
+                      <Badge tone={PRODUCT_TYPE_TONE[r.product.type] ?? "brand"} className="mb-1">
                         {PRODUCT_TYPE_LABEL[r.product.type] ?? r.product.type}
                       </Badge>
                       <span className="block truncate">{r.product.name}</span>

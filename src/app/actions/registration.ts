@@ -39,6 +39,7 @@ export async function registerCocAction(_prev: ActionResult | undefined, formDat
 
   const product = await prisma.product.findUnique({ where: { id: d.productId } });
   if (!product || !["OPEN", "RUNNING"].includes(product.status)) return { error: "Kelas ini sedang tidak menerima pendaftaran." };
+  if (product.type === "COLLAB") return { error: "Collaborative Class didaftarkan lewat admin. Silakan hubungi admin." };
 
   // VIP Privat: harga & jumlah pertemuan diambil dari paket di database (bukan dari browser)
   const vip = product.type === "PRIVATE";

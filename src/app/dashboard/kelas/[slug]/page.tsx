@@ -348,13 +348,15 @@ export default async function KelasSayaPage({ params }: PageProps<"/dashboard/ke
           ) : (
             <div className="card space-y-3">
               <p className="font-bold text-navy-900">Status kelas</p>
-              {product.type === "OTHER" ? (
+              {product.type === "COLLAB" ? (
+                <p className="text-sm font-semibold text-navy-700">Collaborative Class</p>
+              ) : product.type === "OTHER" ? (
                 <p className="text-sm font-semibold text-navy-700">Program {product.sessionCount ?? 1}x pertemuan</p>
               ) : (
                 <QuotaBar filled={filled} min={product.minQuota} />
               )}
               <p className="text-xs text-navy-400">
-                {product.type === "OTHER"
+                {product.type === "OTHER" || product.type === "COLLAB"
                   ? "Jadwal & link pertemuan tampil di halaman ini setelah diumumkan admin."
                   : filled >= product.minQuota
                   ? "Kuota terpenuhi, kelas berjalan sesuai jadwal."

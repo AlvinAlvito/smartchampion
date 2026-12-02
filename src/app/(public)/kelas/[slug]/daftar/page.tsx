@@ -28,6 +28,8 @@ export default async function DaftarPage({ params, searchParams }: PageProps<"/k
 
   const product = await prisma.product.findUnique({ where: { slug } });
   if (!product || !["OPEN", "RUNNING"].includes(product.status)) notFound();
+  // Collaborative Class tidak dibayar online: kerja sama diatur lewat admin
+  if (product.type === "COLLAB") redirect(`/kelas/${slug}`);
   // VIP Privat wajib memilih paket pertemuan terlebih dahulu
   const vip = product.type === "PRIVATE";
   const pkg = vip ? await prisma.productPackage.findFirst({ where: { id: paketId, productId: product.id, isActive: true } }) : null;

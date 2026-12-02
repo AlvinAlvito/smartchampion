@@ -1,4 +1,4 @@
-import { BookOpen, Brain, Crown, Layers, Package, TrendingUp, Wallet } from "lucide-react";
+import { BookOpen, Brain, Crown, Handshake, Layers, Package, TrendingUp, Wallet } from "lucide-react";
 import type { SalesTrend } from "@/lib/sales-trend";
 import { REVENUE_GROUPS, SALES_SOURCES } from "@/lib/sales-trend";
 import { formatRupiah } from "@/lib/utils";
@@ -20,6 +20,7 @@ const REVENUE_STYLE: Record<string, { color: string; icon: typeof Brain; ring: s
   coc: { color: "#1a6f9f", icon: BookOpen, ring: "bg-brand-50 text-brand-800 ring-brand-100" },
   vip: { color: "#f9d014", icon: Crown, ring: "bg-sun-50 text-sun-900 ring-sun-200" },
   bundling: { color: "#8b5cf6", icon: Layers, ring: "bg-violet-50 text-violet-800 ring-violet-100" },
+  collab: { color: "#10b981", icon: Handshake, ring: "bg-emerald-50 text-emerald-800 ring-emerald-100" },
   lain: { color: "#93b3cc", icon: Package, ring: "bg-navy-50 text-navy-700 ring-navy-100" },
 };
 const REVENUE_SERIES = REVENUE_GROUPS.map((g) => ({ key: g.key, label: g.label, color: REVENUE_STYLE[g.key].color }));

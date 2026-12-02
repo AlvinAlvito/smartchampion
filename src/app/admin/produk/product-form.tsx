@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Crown, Pencil, Plus, Save, Shapes, Users } from "lucide-react";
+import { BookOpen, Crown, Handshake, Pencil, Plus, Save, Shapes, Users } from "lucide-react";
 import { saveProductAction } from "@/app/actions/products";
 import { JENJANG_LABEL, PRODUCT_STATUS_LABEL } from "@/lib/constants";
 import { cn, toDateInput } from "@/lib/utils";
 import { QUOTA_DISPLAY_OPTIONS } from "@/lib/quota";
+import { COLLAB_DEFAULT_NOTE, COLLAB_MAX_STUDENTS, readCollabPricing } from "@/lib/collab";
 import { Modal } from "@/components/modal";
 import { Field } from "@/components/ui";
 import { SubmitButton, useFormAction } from "@/components/form-buttons";
@@ -34,6 +35,7 @@ export type ProductValues = {
   type: string;
   quotaDisplay: string;
   sessionCount?: number | null;
+  collabPricing?: unknown;
 };
 
 const FORM_ID = "product-form";
@@ -44,6 +46,8 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
   const [type, setType] = useState(v?.type ?? "COC");
   const vip = type === "PRIVATE";
   const other = type === "OTHER";
+  const collab = type === "COLLAB";
+  const cp = readCollabPricing(v?.type === "COLLAB" ? v.collabPricing : null);
   return (
     <Modal
       open
@@ -66,11 +70,12 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
       <form {...formProps} id={FORM_ID} className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <p className="label">Jenis produk *</p>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {[
               { v: "COC", l: "Kelas Grup (COC)", d: "Harga per bulan · mulai setelah kuota minimal terpenuhi", icon: Users },
               { v: "PRIVATE", l: "VIP Privat", d: "Harga per pertemuan · peserta membeli paket pertemuan", icon: Crown },
               { v: "OTHER", l: "Lainnya", d: "Sekali bayar · jumlah pertemuan bebas (1x, 2x, 3x, …) · tanpa kuota minimal", icon: Shapes },
+              { v: "COLLAB", l: "Collaborative Class", d: "Kerja sama instansi · harga per jam luring & daring · daftar lewat admin (tanpa bayar online)", icon: Handshake },
             ].map((o) => (
               <label
                 key={o.v}
@@ -131,6 +136,36 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
           >
             <input id="price" name="price" type="number" min={0} defaultValue={v?.type === "PRIVATE" ? v.price : 300000} className="input" />
           </Field>
+        ) : collab ? (
+          <div key="price-collab" className="space-y-3 rounded-2xl bg-emerald-50/60 p-4 ring-1 ring-emerald-100 sm:col-span-2">
+            <p className="text-sm font-bold text-navy-800">Harga per jam (1 kelas)</p>
+            <p className="-mt-2 text-xs text-navy-500">
+              Harga normal tampil <s>dicoret</s> bila diisi dan lebih besar. Instansi tidak membayar online — tombol di halaman kelas mengarah ke WhatsApp admin.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Luring (offline) per jam (Rp) *" htmlFor="price" errors={fe?.price}>
+                <input id="price" name="price" type="number" min={1} defaultValue={v?.type === "COLLAB" ? v.price : 500000} className="input" />
+              </Field>
+              <Field label="Harga normal luring (dicoret)" htmlFor="offlineNormal" errors={fe?.offlineNormal}>
+                <input id="offlineNormal" name="offlineNormal" type="number" min={1} defaultValue={v?.type === "COLLAB" ? (cp.offlineNormal ?? "") : 650000} className="input" placeholder="opsional" />
+              </Field>
+              <Field label="Daring (online) per jam (Rp)" htmlFor="onlinePrice" errors={fe?.onlinePrice} hint="Kosongkan bila hanya luring">
+                <input id="onlinePrice" name="onlinePrice" type="number" min={1} defaultValue={v?.type === "COLLAB" ? (cp.onlinePrice ?? "") : 450000} className="input" />
+              </Field>
+              <Field label="Harga normal daring (dicoret)" htmlFor="onlineNormal" errors={fe?.onlineNormal}>
+                <input id="onlineNormal" name="onlineNormal" type="number" min={1} defaultValue={v?.type === "COLLAB" ? (cp.onlineNormal ?? "") : 600000} className="input" placeholder="opsional" />
+              </Field>
+              <Field label="Maks. peserta per kelas *" htmlFor="maxQuota" errors={fe?.maxQuota}>
+                <input id="maxQuota" name="maxQuota" type="number" min={1} max={500} defaultValue={v?.type === "COLLAB" ? (v.maxQuota ?? COLLAB_MAX_STUDENTS) : COLLAB_MAX_STUDENTS} className="input" />
+              </Field>
+              <Field label="Tambahan per peserta di atas maks. (Rp)" htmlFor="extraPerStudent" hint="Kosongkan bila tidak ada">
+                <input id="extraPerStudent" name="extraPerStudent" type="number" min={1} defaultValue={v?.type === "COLLAB" ? (cp.extraPerStudent ?? "") : 10000} className="input" />
+              </Field>
+            </div>
+            <Field label="Catatan biaya" htmlFor="collabNote">
+              <textarea id="collabNote" name="collabNote" rows={2} maxLength={300} defaultValue={v?.type === "COLLAB" ? (cp.note ?? "") : COLLAB_DEFAULT_NOTE} className="input" />
+            </Field>
+          </div>
         ) : other ? (
           <div key="price-other" className="grid grid-cols-2 gap-3">
             <Field label="Harga (Rp) *" htmlFor="price" errors={fe?.price} hint="Sekali bayar untuk seluruh pertemuan">
@@ -150,7 +185,7 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
             </Field>
           </div>
         )}
-        {!vip && (
+        {!vip && !collab && (
           <div className="rounded-2xl bg-rose-50/60 p-4 ring-1 ring-rose-100 sm:col-span-2">
             <p className="text-sm font-bold text-navy-800">Early bird (opsional)</p>
             <p className="mt-0.5 text-xs text-navy-500">
@@ -179,7 +214,7 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
               <input id="maxQuota" name="maxQuota" type="number" min={1} defaultValue={v?.maxQuota ?? ""} className="input" placeholder="tanpa batas" />
             </Field>
           </div>
-        ) : vip ? (
+        ) : collab ? null : vip ? (
           <p className="self-end rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-800 ring-1 ring-amber-100">
             VIP Privat tidak memakai kuota minimal peserta — jadwal diatur langsung bersama tutor.
           </p>
@@ -193,7 +228,7 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
             </Field>
           </div>
         )}
-        {!vip && !other && (
+        {!vip && !other && !collab && (
           <Field
             label="Tampilkan progres kuota di katalog"
             htmlFor="quotaDisplay"
