@@ -143,6 +143,9 @@ async function blastTick() {
 /** @type {Map<string, any>} */
 const sessions = new Map();
 let waVersion = null;
+let waVersionAt = 0;
+/** versi WhatsApp Web diambil ulang berkala: WhatsApp menolak versi lama dengan kode 405 */
+const WA_VERSION_TTL_MS = 6 * 3600_000;
 
 const validId = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id);
 const isBlast = (id) => id.startsWith("blast-");
@@ -218,11 +221,12 @@ async function start(id, { pairingPhone } = {}) {
 async function connect(s) {
   await fsp.mkdir(authPath(s.id), { recursive: true, mode: 0o700 });
   const { state, saveCreds } = await useMultiFileAuthState(authPath(s.id));
-  if (!waVersion) {
+  if (!waVersion || Date.now() - waVersionAt > WA_VERSION_TTL_MS) {
     try {
       waVersion = (await fetchLatestBaileysVersion()).version;
+      waVersionAt = Date.now();
     } catch {
-      waVersion = undefined; // pakai versi bawaan Baileys
+      // gagal mengambil: pakai versi terakhir yang diketahui, atau versi bawaan Baileys
     }
   }
   setStatus(s, s.retries ? "RECONNECTING" : "CONNECTING");
@@ -292,6 +296,12 @@ async function connect(s) {
         setStatus(s, "REPLACED", { lastError: "Sesi dipakai di tempat lain. Hubungkan ulang dari halaman Chat WA." });
       } else if (code === DisconnectReason.restartRequired) {
         void connect(s);
+      } else if (code === 405 && sock.authState.creds.account && Date.now() - waVersionAt > 60_000) {
+        // versi WhatsApp Web ditolak (kedaluwarsa) → ambil versi terbaru lalu sambung lagi tanpa menunggu backoff
+        waVersionAt = 0;
+        setStatus(s, "RECONNECTING", { lastError: "Versi WhatsApp Web diperbarui, menyambung ulang…" });
+        log(s.id, "405: versi WhatsApp Web ditolak, mengambil versi terbaru");
+        s.reconnectTimer = setTimeout(() => !s.stopped && void connect(s), rand(3000, 8000));
       } else if (!sock.authState.creds.account && !s.pairingPhone) {
         // belum pernah login & koneksi putus saat menunggu QR → berhenti, admin klik Hubungkan lagi
         setStatus(s, "DISCONNECTED", { lastError: s.lastError ?? "Koneksi terputus sebelum QR dipindai.", qr: null });
