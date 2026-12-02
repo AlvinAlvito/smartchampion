@@ -1,0 +1,1 @@
+ALTER TABLE `products` MODIFY `bidang` VARCHAR(255) NOT NULL;

@@ -98,8 +98,8 @@ export function ProductDialog({ product, onClose }: { product: ProductValues | n
         <Field label="Nama kelas *" htmlFor="name" errors={fe?.name} className="sm:col-span-2">
           <input id="name" name="name" defaultValue={v?.name} className="input" placeholder="mis. Matematika SMP Advance (Persiapan Olimpiade)" />
         </Field>
-        <Field label="Bidang *" htmlFor="bidang" errors={fe?.bidang}>
-          <input id="bidang" name="bidang" defaultValue={v?.bidang} className="input" placeholder="Matematika, Fisika, …" />
+        <Field label="Bidang * (boleh lebih dari 1)" htmlFor="bidangExtra" errors={fe?.bidang} className="sm:col-span-2">
+          <BidangPicker initial={v?.bidang} />
         </Field>
         <Field label="Slug URL" htmlFor="slug" hint="Kosongkan agar dibuat otomatis dari nama.">
           <input id="slug" name="slug" defaultValue={v?.slug} className="input" />
@@ -298,5 +298,88 @@ export function ProductDialogButton({ product, className, label }: { product: Pr
       </button>
       {open && <ProductDialog product={product} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+const BIDANG_OPTIONS = [
+  "Matematika",
+  "IPA",
+  "IPS",
+  "Bahasa Indonesia",
+  "Bahasa Inggris",
+  "Fisika",
+  "Kimia",
+  "Biologi",
+  "Astronomi",
+  "Kebumian",
+  "Geografi",
+  "Ekonomi",
+  "Informatika",
+  "AI",
+  "UTBK",
+  "Kedinasan",
+  "AKPOL",
+];
+
+/**
+ * Pilihan bidang berupa centang (boleh lebih dari satu) + isian bidang lain.
+ * Tetap dikirim sebagai satu teks `bidang` ("Matematika, IPA, …"); bila tidak disentuh, nilai lama dikirim apa adanya.
+ */
+function BidangPicker({ initial }: { initial?: string }) {
+  const known = new Map(BIDANG_OPTIONS.map((o) => [o.toLowerCase(), o]));
+  const parts = (initial ?? "")
+    .split(/\s*[,&/]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const [picked, setPicked] = useState<string[]>(() => parts.map((p) => known.get(p.toLowerCase())).filter((x): x is string => !!x));
+  const [extra, setExtra] = useState(() => parts.filter((p) => !known.has(p.toLowerCase())).join(", "));
+  const [touched, setTouched] = useState(false);
+  const joined = [
+    ...BIDANG_OPTIONS.filter((o) => picked.includes(o)),
+    ...extra
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ].join(", ");
+  const value = touched || !initial ? joined : initial;
+  const toggle = (o: string) => {
+    setTouched(true);
+    setPicked((cur) => (cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]));
+  };
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="bidang" value={value} />
+      <div className="flex flex-wrap gap-2">
+        {BIDANG_OPTIONS.map((o) => {
+          const on = picked.includes(o);
+          return (
+            <label
+              key={o}
+              className={cn(
+                "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition",
+                on ? "bg-brand-50 text-brand-800 ring-brand-300" : "bg-white text-navy-600 ring-navy-100 hover:bg-navy-50",
+              )}
+            >
+              <input type="checkbox" checked={on} onChange={() => toggle(o)} className="h-4 w-4 accent-brand-600" />
+              {o}
+            </label>
+          );
+        })}
+      </div>
+      <input
+        id="bidangExtra"
+        value={extra}
+        onChange={(e) => {
+          setTouched(true);
+          setExtra(e.target.value);
+        }}
+        className="input"
+        placeholder="Bidang lain (pisahkan dengan koma), mis. STEAM, Literasi"
+        maxLength={200}
+      />
+      <p className="text-xs text-navy-400">
+        Tersimpan sebagai: <span className="font-semibold text-navy-600">{value || "—"}</span>
+      </p>
+    </div>
   );
 }

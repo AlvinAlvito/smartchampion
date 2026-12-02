@@ -55,7 +55,7 @@ export default async function ProdukPage({ searchParams }: PageProps<"/admin/pro
         icon={BookOpen}
         eyebrow="Katalog"
         title="Produk & Materi"
-        subtitle="Kelola kelas COC, VIP Privat & produk lainnya, jadwal pertemuan, dan materi (PDF, video, artikel)."
+        subtitle="Kelola kelas COC, VIP Privat, Collaborative Class & produk lainnya, jadwal pertemuan, dan materi (PDF, video, artikel)."
         action={<ProductDialogButton product={null} />}
       />
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Filter jenis produk">
@@ -64,6 +64,7 @@ export default async function ProdukPage({ searchParams }: PageProps<"/admin/pro
           { v: "COC", l: PRODUCT_TYPE_LABEL.COC },
           { v: "PRIVATE", l: PRODUCT_TYPE_LABEL.PRIVATE },
           { v: "OTHER", l: PRODUCT_TYPE_LABEL.OTHER },
+          { v: "COLLAB", l: PRODUCT_TYPE_LABEL.COLLAB },
         ].map((t) => {
           const active = filters.tipe === t.v;
           return (

@@ -45,6 +45,7 @@ export async function saveProductAction(_prev: ActionResult | undefined, form: F
   const fe: Record<string, string[]> = {};
   if (name.length < 3) fe.name = ["Nama kelas wajib diisi"];
   if (!str(form, "bidang")) fe.bidang = ["Bidang wajib diisi"];
+  else if (str(form, "bidang").length > 255) fe.bidang = ["Bidang terlalu panjang (maks. 255 karakter)"];
   if (price == null || price < 0) fe.price = ["Harga tidak valid"];
   if (!JENJANG.includes(jenjang)) fe.jenjang = ["Pilih jenjang"];
   if (!STATUS.includes(status)) fe.status = ["Pilih status"];

@@ -126,7 +126,7 @@ model Product {
   id                 Int           @id @default(autoincrement())
   slug               String        @unique @db.VarChar(160)
   name               String        @db.VarChar(160)
-  bidang             String        @db.VarChar(80)
+  bidang             String        @db.VarChar(255)
   jenjang            Jenjang
   level              String        @default("Advance") @db.VarChar(40)
   gradeLabel         String?       @db.VarChar(80)
