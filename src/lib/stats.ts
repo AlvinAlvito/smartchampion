@@ -120,12 +120,14 @@ export async function getRegistrationStats(adminId?: number, productType?: Produ
   };
 }
 
-export type ProductKey = "COC" | "VIP Privat" | "Mimpi.mu" | "Lainnya";
-export const SALES_PRODUCTS: ProductKey[] = ["COC", "VIP Privat", "Mimpi.mu", "Lainnya"];
+export type ProductKey = "COC" | "VIP Privat" | "Mimpi.mu" | "Collaborative Class" | "Lainnya";
+export const SALES_PRODUCTS: ProductKey[] = ["COC", "VIP Privat", "Mimpi.mu", "Collaborative Class", "Lainnya"];
 
 /** Produk di Master Lead → produk yang dihitung terjual. "Mimpi.mu & COC" dihitung di keduanya. */
 export function productsOf(produk: string | null): ProductKey[] {
   const p = (produk ?? "").toLowerCase();
+  // Collaborative Class (kerja sama instansi) = produk tersendiri, bukan "Lainnya"
+  if (p.includes("collaborative")) return ["Collaborative Class"];
   const out: ProductKey[] = [];
   if (p.includes("coc")) out.push("COC");
   if (p.includes("vip") || p.includes("privat")) out.push("VIP Privat");
@@ -135,7 +137,13 @@ export function productsOf(produk: string | null): ProductKey[] {
 
 type SalesCell = { units: number; revenue: number };
 const emptyCell = (): SalesCell => ({ units: 0, revenue: 0 });
-const emptyRow = (): Record<ProductKey, SalesCell> => ({ COC: emptyCell(), "VIP Privat": emptyCell(), "Mimpi.mu": emptyCell(), Lainnya: emptyCell() });
+const emptyRow = (): Record<ProductKey, SalesCell> => ({
+  COC: emptyCell(),
+  "VIP Privat": emptyCell(),
+  "Mimpi.mu": emptyCell(),
+  "Collaborative Class": emptyCell(),
+  Lainnya: emptyCell(),
+});
 
 /**
  * Penjualan = lead berstatus Paid dengan tanggal bayar di dalam rentang.
@@ -186,6 +194,7 @@ export async function getProductSales(range: Pick<DateRange, "start" | "end">, o
     COC: { ...emptyCell(), missingNominal: 0, byPaket: new Map() },
     "VIP Privat": { ...emptyCell(), missingNominal: 0, byPaket: new Map() },
     "Mimpi.mu": { ...emptyCell(), missingNominal: 0, byPaket: new Map() },
+    "Collaborative Class": { ...emptyCell(), missingNominal: 0, byPaket: new Map() },
     Lainnya: { ...emptyCell(), missingNominal: 0, byPaket: new Map() },
   };
   const perOwner = new Map<number | null, Record<ProductKey, SalesCell>>();
@@ -311,6 +320,7 @@ export async function getAdminPerformance(range: Pick<DateRange, "start" | "end"
         soldCoc: s?.COC.units ?? 0,
         soldVip: s?.["VIP Privat"].units ?? 0,
         soldMimpimu: s?.["Mimpi.mu"].units ?? 0,
+        soldCollab: s?.["Collaborative Class"].units ?? 0,
         revenue: s?.revenue ?? 0,
       };
     })

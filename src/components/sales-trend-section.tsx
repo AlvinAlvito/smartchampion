@@ -9,6 +9,7 @@ const PRODUCT_SERIES = [
   { key: "mimpi", label: "Mimpi.mu", color: "#14b8a6" },
   { key: "coc", label: "COC", color: "#1a6f9f" },
   { key: "vip", label: "VIP Privat", color: "#f9d014" },
+  { key: "collab", label: "Collaborative Class", color: "#10b981" },
 ];
 const SOURCE_COLOR: Record<string, string> = { iklan: "#1a6f9f", email: "#f9d014", wa: "#22c55e", organic: "#84c3e5", lain: "#93b3cc" };
 const SOURCE_SERIES = SALES_SOURCES.map((s) => ({ key: s.key, label: s.label, color: SOURCE_COLOR[s.key] }));
@@ -184,6 +185,7 @@ export function SalesTrendSection({ trend, periodLabel }: { trend: SalesTrend; p
               { l: "Mimpi.mu", v: trend.totals.mimpi, icon: Brain, c: "bg-teal-50 text-teal-700 ring-teal-100" },
               { l: "COC", v: trend.totals.coc, icon: BookOpen, c: "bg-brand-50 text-brand-700 ring-brand-100" },
               { l: "VIP Privat", v: trend.totals.vip, icon: Crown, c: "bg-sun-50 text-sun-800 ring-sun-200" },
+              { l: "Collaborative Class", v: trend.totals.collab, icon: Handshake, c: "bg-emerald-50 text-emerald-700 ring-emerald-100" },
             ].map((k) => (
               <span key={k.l} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 text-sm font-semibold ring-1 ${k.c}`}>
                 <k.icon className="h-4 w-4" /> {k.l} <b className="text-lg leading-none">{k.v}</b>

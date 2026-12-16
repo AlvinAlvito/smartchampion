@@ -6,7 +6,7 @@ import { buildSalesTrend } from "@/lib/sales-trend";
 import { RangeFilter } from "@/components/range-filter";
 import { SalesTrendSection } from "@/components/sales-trend-section";
 import { formatRupiah } from "@/lib/utils";
-import { BookOpen, Brain, Crown, CircleDollarSign, ShoppingBag, Trophy } from "lucide-react";
+import { BookOpen, Brain, Crown, CircleDollarSign, Handshake, ShoppingBag, Trophy } from "lucide-react";
 import { PageTitle, StatCard } from "@/components/ui";
 import { ChartCard, GroupedBarChart } from "@/components/charts";
 import { prisma } from "@/lib/prisma";
@@ -61,8 +61,9 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
   const coc = sales.products.find((p) => p.key === "COC")!;
   const mimpi = sales.products.find((p) => p.key === "Mimpi.mu")!;
   const vip = sales.products.find((p) => p.key === "VIP Privat")!;
+  const collab = sales.products.find((p) => p.key === "Collaborative Class")!;
   const other = sales.products.find((p) => p.key === "Lainnya")!;
-  const totalUnits = coc.units + vip.units + mimpi.units + other.units;
+  const totalUnits = coc.units + vip.units + mimpi.units + collab.units + other.units;
   const missingNominal = sales.products.reduce((s, p) => s + p.missingNominal, 0);
   const leadsLink = (extra: string) => `/admin/leads?${extra}`;
   const ownerQs = isAdmin ? `&owner=${scope}` : "";
@@ -104,7 +105,7 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
       <h2 className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-navy-500">
         <CircleDollarSign className="h-4 w-4 text-brand-500" /> Penjualan produk
       </h2>
-      <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard
           label="Total terjual"
           value={`${totalUnits} produk`}
@@ -174,6 +175,27 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
             </ul>
           )}
         </div>
+        <div className="card relative overflow-hidden">
+          <span className="absolute inset-y-0 left-0 w-1 bg-linear-to-b from-emerald-400 to-emerald-700" />
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-navy-400">
+            <Handshake className="h-4 w-4 text-emerald-600" /> Collaborative Class
+          </p>
+          <p className="mt-1 text-2xl font-bold">
+            {collab.units} <span className="text-sm font-normal text-navy-500">terjual</span>
+          </p>
+          <p className="text-sm font-semibold text-emerald-700">{formatRupiah(collab.revenue)}</p>
+          {collab.byPaket.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-xs text-navy-500">
+              {collab.byPaket.slice(0, 3).map((p) => (
+                <li key={p.name} className="flex justify-between gap-2">
+                  <span className="truncate">{p.name}</span>
+                  <b>{p.value}</b>
+                </li>
+              ))}
+              {collab.byPaket.length > 3 && <li className="text-navy-400">+{collab.byPaket.length - 3} paket lain</li>}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="mb-3 grid gap-6 xl:grid-cols-5">
@@ -185,25 +207,28 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
                 coc: a.COC.units,
                 vip: a["VIP Privat"].units,
                 mimpi: a["Mimpi.mu"].units,
+                collab: a["Collaborative Class"].units,
                 ...(other.units ? { lain: a.Lainnya.units } : {}),
               }))}
               series={[
                 { key: "coc", label: "COC" },
                 { key: "vip", label: "VIP Privat" },
                 { key: "mimpi", label: "Mimpi.mu" },
+                { key: "collab", label: "Collaborative Class" },
                 ...(other.units ? [{ key: "lain", label: "Lainnya" }] : []),
               ]}
             />
           </ChartCard>
         </div>
         <div className="card overflow-x-auto p-0 xl:col-span-3">
-          <table className="table min-w-[560px]">
+          <table className="table min-w-[640px]">
             <thead>
               <tr>
                 <th>Admin</th>
                 <th className="text-right">COC</th>
                 <th className="text-right">VIP</th>
                 <th className="text-right">Mimpi.mu</th>
+                <th className="text-right">Collab</th>
                 {other.units > 0 && <th className="text-right">Lainnya</th>}
                 <th className="text-right">Total</th>
                 {!isAdmin && <th className="text-right">Porsi</th>}
@@ -224,6 +249,10 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
                   <td className="text-right">
                     <b>{a["Mimpi.mu"].units}</b>
                     <div className="text-xs text-navy-500">{formatRupiah(a["Mimpi.mu"].revenue)}</div>
+                  </td>
+                  <td className="text-right">
+                    <b>{a["Collaborative Class"].units}</b>
+                    <div className="text-xs text-navy-500">{formatRupiah(a["Collaborative Class"].revenue)}</div>
                   </td>
                   {other.units > 0 && (
                     <td className="text-right">
@@ -292,9 +321,9 @@ export default async function PerformaPage({ searchParams }: PageProps<"/admin/p
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-              <dt className="text-navy-500">COC / VIP / Mimpi.mu terjual</dt>
+              <dt className="text-navy-500">COC / VIP / Mimpi.mu / Collab terjual</dt>
               <dd className="text-right font-medium">
-                {r.soldCoc} / {r.soldVip} / {r.soldMimpimu}
+                {r.soldCoc} / {r.soldVip} / {r.soldMimpimu} / {r.soldCollab}
               </dd>
               <dt className="text-navy-500">Pendapatan</dt>
               <dd className="text-right font-medium">{formatRupiah(r.revenue)}</dd>

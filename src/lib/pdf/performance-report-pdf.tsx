@@ -289,6 +289,7 @@ function ReportDocument({ r }: { r: PerformanceReport }) {
   const coc = r.sales.products.find((p) => p.key === "COC")!;
   const vip = r.sales.products.find((p) => p.key === "VIP Privat")!;
   const mimpi = r.sales.products.find((p) => p.key === "Mimpi.mu")!;
+  const collab = r.sales.products.find((p) => p.key === "Collaborative Class");
   const lain = r.sales.products.find((p) => p.key === "Lainnya")!;
   let n = 0;
 
@@ -435,6 +436,7 @@ function ReportDocument({ r }: { r: PerformanceReport }) {
             { t: "Champion Online Class (COC)", p: coc, c: C.brand },
             { t: "VIP Privat", p: vip, c: C.amber },
             { t: "Mimpi.mu", p: mimpi, c: C.sky },
+            ...(collab ? [{ t: "Collaborative Class", p: collab, c: C.emerald }] : []),
             { t: "Lainnya", p: lain, c: C.muted },
           ].map(({ t, p, c }) => (
             <View key={t} style={[s.card, s.col, { borderLeftWidth: 3, borderLeftColor: c }]}>

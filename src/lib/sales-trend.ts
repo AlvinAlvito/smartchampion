@@ -26,7 +26,7 @@ export function sourceKeyOf(sumber: string | null | undefined): SourceKey {
 }
 
 type SourceRow = Record<SourceKey, number> & { label: string };
-type ProductRow = { label: string; mimpi: number; coc: number; vip: number };
+type ProductRow = { label: string; mimpi: number; coc: number; vip: number; collab: number };
 
 /** Kelompok pemasukan: lead satu produk masuk ke produknya; lead gabungan (mis. "Mimpi.mu & COC") tidak bisa dipecah → "bundling" */
 export const REVENUE_GROUPS = [
@@ -95,10 +95,10 @@ export function buildSalesTrend(sales: Awaited<ReturnType<typeof getProductSales
   const kept = daily ? keys : keys.slice(-24);
 
   const emptySrc = (label: string): SourceRow => ({ label, iklan: 0, email: 0, wa: 0, organic: 0, lain: 0 });
-  const byProduct = new Map<string, ProductRow>(kept.map((k) => [k, { label: labelOf(k), mimpi: 0, coc: 0, vip: 0 }]));
+  const byProduct = new Map<string, ProductRow>(kept.map((k) => [k, { label: labelOf(k), mimpi: 0, coc: 0, vip: 0, collab: 0 }]));
   const mimpiSrc = new Map<string, SourceRow>(kept.map((k) => [k, emptySrc(labelOf(k))]));
   const cocSrc = new Map<string, SourceRow>(kept.map((k) => [k, emptySrc(labelOf(k))]));
-  const totals = { mimpi: 0, coc: 0, vip: 0 };
+  const totals = { mimpi: 0, coc: 0, vip: 0, collab: 0 };
   const emptyRev = (label: string): RevenueRow => ({ label, mimpi: 0, coc: 0, vip: 0, bundling: 0, collab: 0, lain: 0, total: 0 });
   const revenue = new Map<string, RevenueRow>(kept.map((k) => [k, emptyRev(labelOf(k))]));
   const revenueTotals = { ...emptyRev("total"), missingNominal: 0, transactions: 0 };
@@ -140,6 +140,10 @@ export function buildSalesTrend(sales: Awaited<ReturnType<typeof getProductSales
     if (prods.includes("VIP Privat")) {
       totals.vip++;
       if (row) row.vip++;
+    }
+    if (prods.includes("Collaborative Class")) {
+      totals.collab++;
+      if (row) row.collab++;
     }
   }
 

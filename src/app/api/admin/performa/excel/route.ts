@@ -98,10 +98,10 @@ export async function GET(request: NextRequest) {
     });
 
   // rekap per bulan/hari = isi grafik (unit per produk) + grafik pemasukan
-  type RekapRow = { label: string; mimpi: number; coc: number; vip: number; units: number; rMimpi: number; rCoc: number; rVip: number; rBundling: number; rCollab: number; rLain: number; rTotal: number };
+  type RekapRow = { label: string; mimpi: number; coc: number; vip: number; collab: number; units: number; rMimpi: number; rCoc: number; rVip: number; rBundling: number; rCollab: number; rLain: number; rTotal: number };
   const rekap: RekapRow[] = trend.byProduct.map((b, i) => {
     const r = trend.revenue[i];
-    return { label: b.label, mimpi: b.mimpi, coc: b.coc, vip: b.vip, units: b.mimpi + b.coc + b.vip, rMimpi: r.mimpi, rCoc: r.coc, rVip: r.vip, rBundling: r.bundling, rCollab: r.collab, rLain: r.lain, rTotal: r.total };
+    return { label: b.label, mimpi: b.mimpi, coc: b.coc, vip: b.vip, collab: b.collab, units: b.mimpi + b.coc + b.vip + b.collab, rMimpi: r.mimpi, rCoc: r.coc, rVip: r.vip, rBundling: r.bundling, rCollab: r.collab, rLain: r.lain, rTotal: r.total };
   });
   const rt = trend.revenueTotals;
   rekap.push({
@@ -109,7 +109,8 @@ export async function GET(request: NextRequest) {
     mimpi: trend.totals.mimpi,
     coc: trend.totals.coc,
     vip: trend.totals.vip,
-    units: trend.totals.mimpi + trend.totals.coc + trend.totals.vip,
+    collab: trend.totals.collab,
+    units: trend.totals.mimpi + trend.totals.coc + trend.totals.vip + trend.totals.collab,
     rMimpi: rt.mimpi,
     rCoc: rt.coc,
     rVip: rt.vip,
@@ -143,6 +144,7 @@ export async function GET(request: NextRequest) {
         { header: "Mimpi.mu (terjual)", value: (r) => r.mimpi },
         { header: "COC (terjual)", value: (r) => r.coc },
         { header: "VIP Privat (terjual)", value: (r) => r.vip },
+        { header: "Collaborative Class (terjual)", value: (r) => r.collab },
         { header: "Total produk terjual", value: (r) => r.units },
         { header: "Pemasukan Mimpi.mu", value: (r) => r.rMimpi, numFmt: FMT.rupiah },
         { header: "Pemasukan COC", value: (r) => r.rCoc, numFmt: FMT.rupiah },
